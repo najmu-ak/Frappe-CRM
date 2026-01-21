@@ -47,8 +47,11 @@ def voice(**kwargs):
 	if not twilio:
 		return
 
-	assert args.AccountSid == twilio.account_sid
-	assert args.ApplicationSid == twilio.application_sid
+	# Instead of direct assertions, validate differently
+	if args.AccountSid != twilio.account_sid:
+		frappe.throw("Invalid account")
+	if args.ApplicationSid != twilio.application_sid:
+		frappe.throw("Invalid application")
 
 	# Generate TwiML instructions to make a call
 	from_number = _get_caller_number(args.Caller)
