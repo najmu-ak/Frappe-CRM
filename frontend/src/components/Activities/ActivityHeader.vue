@@ -1,77 +1,35 @@
 <template>
-  <div
-    v-if="title !== 'Data'"
-    class="mx-4 my-3 flex items-center justify-between text-lg font-medium sm:mx-10 sm:mb-4 sm:mt-8"
-  >
+  <div v-if="title !== 'Data'"
+    class="mx-4 my-3 flex items-center justify-between text-lg font-medium sm:mx-10 sm:mb-4 sm:mt-8">
     <div class="flex h-8 items-center text-xl font-semibold text-ink-gray-8">
       {{ __(title) }}
     </div>
-    <Button
-      v-if="title == 'Emails'"
-      variant="solid"
-      :label="__('New Email')"
-      iconLeft="plus"
-      @click="emailBox.show = true"
-    />
-    <Button
-      v-else-if="title == 'Comments'"
-      variant="solid"
-      :label="__('New Comment')"
-      iconLeft="plus"
-      @click="emailBox.showComment = true"
-    />
-    <MultiActionButton
-      v-else-if="title == 'Calls'"
-      variant="solid"
-      :options="callActions"
-    />
-    <Button
-      v-else-if="title == 'Notes'"
-      variant="solid"
-      :label="__('New Note')"
-      iconLeft="plus"
-      @click="modalRef.showNote()"
-    />
-    <Button
-      v-else-if="title == 'Tasks'"
-      variant="solid"
-      :label="__('New Task')"
-      iconLeft="plus"
-      @click="modalRef.showTask()"
-    />
-    <Button
-      v-else-if="title == 'Attachments'"
-      variant="solid"
-      :label="__('Upload Attachment')"
-      iconLeft="plus"
-      @click="showFilesUploader = true"
-    />
+    <Button v-if="title == 'Emails'" variant="solid" :label="__('New Email')" iconLeft="plus"
+      @click="emailBox.show = true" />
+    <Button v-else-if="title == 'Comments'" variant="solid" :label="__('New Comment')" iconLeft="plus"
+      @click="emailBox.showComment = true" />
+    <MultiActionButton v-else-if="title == 'Calls'" variant="solid" :options="callActions" />
+    <Button v-else-if="title == 'Notes'" variant="solid" :label="__('New Note')" iconLeft="plus"
+      @click="modalRef.showNote()" />
+    <Button v-else-if="title == 'Tasks'" variant="solid" :label="__('New Task')" iconLeft="plus"
+      @click="modalRef.showTask()" />
+    <Button v-else-if="title == 'Attachments'" variant="solid" :label="__('Upload Attachment')" iconLeft="plus"
+      @click="showFilesUploader = true" />
     <div class="flex gap-2 shrink-0" v-else-if="title == 'WhatsApp'">
-      <Button
-        :label="__('Send Template')"
-        @click="showWhatsappTemplates = true"
-      />
-      <Button
-        variant="solid"
-        :label="__('New Message')"
-        iconLeft="plus"
-        @click="whatsappBox.show()"
-      />
+      <Button :label="__('Send Template')" @click="showWhatsappTemplates = true" />
+      <Button variant="solid" :label="__('New Message')" iconLeft="plus" @click="whatsappBox.show()" />
     </div>
     <Dropdown v-else :options="defaultActions" @click.stop>
       <template v-slot="{ open }">
-        <Button
-          variant="solid"
-          class="flex items-center gap-1"
-          :label="__('New')"
-          iconLeft="plus"
-          :iconRight="open ? 'chevron-up' : 'chevron-down'"
-        />
+        <Button variant="solid" class="flex items-center gap-1" :label="__('New')" iconLeft="plus"
+          :iconRight="open ? 'chevron-up' : 'chevron-down'" />
       </template>
     </Dropdown>
   </div>
+  <CustomerModal v-model="showCustomerModal" :defaults="defaults" />
 </template>
 <script setup>
+import { ref } from 'vue'
 import MultiActionButton from '@/components/MultiActionButton.vue'
 import Email2Icon from '@/components/Icons/Email2Icon.vue'
 import CommentIcon from '@/components/Icons/CommentIcon.vue'
@@ -79,11 +37,13 @@ import PhoneIcon from '@/components/Icons/PhoneIcon.vue'
 import NoteIcon from '@/components/Icons/NoteIcon.vue'
 import TaskIcon from '@/components/Icons/TaskIcon.vue'
 import AttachmentIcon from '@/components/Icons/AttachmentIcon.vue'
+import LeadsIcon from '@/components/Icons/LeadsIcon.vue'
 import WhatsAppIcon from '@/components/Icons/WhatsAppIcon.vue'
 import { globalStore } from '@/stores/global'
 import { whatsappEnabled, callEnabled } from '@/composables/settings'
 import { Dropdown } from 'frappe-ui'
 import { computed, h } from 'vue'
+import CustomerModal from '../Modals/CustomerModal.vue'
 
 const props = defineProps({
   tabs: Array,
@@ -99,7 +59,7 @@ const { makeCall } = globalStore()
 const tabIndex = defineModel()
 const showWhatsappTemplates = defineModel('showWhatsappTemplates')
 const showFilesUploader = defineModel('showFilesUploader')
-
+const showCustomerModal = ref(false)
 const defaultActions = computed(() => {
   let actions = [
     {
@@ -137,6 +97,13 @@ const defaultActions = computed(() => {
       icon: h(AttachmentIcon, { class: 'h-4 w-4' }),
       label: __('Upload Attachment'),
       onClick: () => (showFilesUploader.value = true),
+    },
+    {
+      icon: h(LeadsIcon, { class: 'h-4 w-4' }),
+      label: __('Create New Customer'),
+      onClick: () => {
+        showCustomerModal.value = true
+      },
     },
     {
       icon: h(WhatsAppIcon, { class: 'h-4 w-4' }),

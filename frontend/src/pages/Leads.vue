@@ -10,7 +10,7 @@
       />
       <Button
         variant="solid"
-        :label="__('Create')"
+        :label="__('Create New Lead')"
         iconLeft="plus"
         @click="showLeadModal = true"
       />
@@ -259,7 +259,7 @@
       <LeadsIcon class="h-10 w-10" />
       <span>{{ __('No {0} Found', [__('Leads')]) }}</span>
       <Button
-        :label="__('Create')"
+        :label="__('Create New Lead')"
         iconLeft="plus"
         @click="showLeadModal = true"
       />
@@ -314,8 +314,7 @@ import { Avatar, Tooltip, Dropdown } from 'frappe-ui'
 import { useRoute } from 'vue-router'
 import { ref, computed, reactive, h } from 'vue'
 
-const { getFormattedPercent, getFormattedFloat, getFormattedCurrency } =
-  getMeta('CRM Lead')
+const { getFormattedPercent, getFormattedFloat, getFormattedCurrency } = getMeta('CRM Lead')
 const { makeCall } = globalStore()
 const { getUser } = usersStore()
 const { getLeadStatus } = statusesStore()

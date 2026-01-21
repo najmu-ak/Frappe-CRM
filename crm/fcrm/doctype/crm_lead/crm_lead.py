@@ -14,8 +14,8 @@ from crm.fcrm.doctype.crm_status_change_log.crm_status_change_log import (
 
 
 class CRMLead(Document):
-	def before_validate(self):
-		self.set_sla()
+	# def before_validate(self):
+	# 	self.set_sla()
 
 	def validate(self):
 		self.set_full_name()
@@ -129,11 +129,11 @@ class CRMLead(Document):
 		contact.update(
 			{
 				"first_name": self.first_name or self.lead_name,
-				"last_name": self.last_name,
-				"salutation": self.salutation,
-				"gender": self.gender,
-				"designation": self.job_title,
-				"company_name": self.organization,
+				"last_name": self.last_name or "",
+				"salutation": self.salutation or "",
+				"gender": self.gender or "",
+				"designation": self.job_title or "",
+				"company_name": self.organization or "",
 				"image": self.image or "",
 			}
 		)
@@ -293,6 +293,89 @@ class CRMLead(Document):
 
 		new_deal.insert(ignore_permissions=True)
 		return new_deal.name
+	
+
+	def create_customer(self, contact):
+		customer = frappe.new_doc("CRM Customer")
+
+		lead_customer_map = {
+			"lead_owner": "customer_owner",
+		}
+
+		restricted_fieldtypes = [
+			"Tab Break",
+			"Section Break",
+			"Column Break",
+			"HTML",
+			"Button",
+			"Attach",
+			"Table",
+		]
+
+		restricted_map_fields = [
+			"name",
+			"naming_series",
+			"creation",
+			"owner",
+			"modified",
+			"modified_by",
+			"idx",
+			"docstatus",
+			"status",
+			"sla",
+			"sla_status",
+			"response_by",
+			"first_response_time",
+			"first_responded_on",
+			"communication_status",
+			"sla_creation",
+			"custom_count_by_days",
+			"custom_overall_count",
+			"custom_note_name",
+			"custom_last_reminder_date",
+			"custom_latest_note",
+		]
+
+		for field in self.meta.fields:
+			if field.fieldtype in restricted_fieldtypes:
+				continue
+
+			if field.fieldname in restricted_map_fields:
+				continue
+
+			fieldname = field.fieldname
+			if field.fieldname in lead_customer_map:
+				fieldname = lead_customer_map[field.fieldname]
+
+			if hasattr(customer, fieldname):
+				if fieldname == "organization":
+					# organization intentionally skipped
+					continue
+				else:
+					customer.update({fieldname: self.get(field.fieldname)})
+
+		customer.update(
+			{
+				"lead": self.name,
+				"contacts": [{"contact": contact}],
+			}
+		)
+
+		# if self.first_responded_on:
+		# 	customer.update(
+		# 		{
+		# 			"sla_creation": self.sla_creation,
+		# 			"response_by": self.response_by,
+		# 			"sla_status": self.sla_status,
+		# 			"communication_status": self.communication_status,
+		# 			"first_response_time": self.first_response_time,
+		# 			"first_responded_on": self.first_responded_on,
+		# 		}
+		# 	)
+
+		customer.insert(ignore_permissions=True)
+		return customer.name
+
 
 	def set_sla(self):
 		"""
@@ -318,8 +401,13 @@ class CRMLead(Document):
 		if sla:
 			sla.apply(self)
 
+
+	
 	def convert_to_deal(self, deal=None):
 		return convert_to_deal(lead=self.name, doc=self, deal=deal)
+	
+	def convert_to_customer(self, customer=None):
+		return convert_to_customer(lead=self.name, doc=self, customer=customer)
 
 	@staticmethod
 	def get_non_filterable_fields():
@@ -417,3 +505,37 @@ def convert_to_deal(lead, doc=None, deal=None, existing_contact=None, existing_o
 	organization = lead.create_organization(existing_organization)
 	_deal = lead.create_deal(contact, organization, deal)
 	return _deal
+
+
+
+@frappe.whitelist()
+def convert_to_customer(lead, doc=None, customer=None ):
+	if not (doc and doc.flags.get("ignore_permissions")) and not frappe.has_permission(
+		"CRM Lead", "write", lead
+	):
+		frappe.throw(
+			_("Not allowed to convert Leads to Customer"),
+			frappe.PermissionError,
+		)
+
+	lead = frappe.get_cached_doc("CRM Lead", lead)
+
+	if frappe.db.exists("CRM Lead Status", "Qualified"):
+		lead.db_set("status", "Qualified")
+
+	# customer.converted = 1
+	lead.db_set("converted", 1)
+
+
+	# if customer.sla and frappe.db.exists("CRM Communication Status", "Replied"):
+	# 	customer.communication_status = "Replied"
+
+	lead.save(ignore_permissions=True)
+
+	contact = lead.create_contact(False)
+	# organization = customer.create_organization()
+
+	customer = lead.create_customer(contact)
+
+	return customer
+

@@ -221,7 +221,12 @@ def get_quick_filters(doctype: str, cached: bool = True):
 	if doctype == "CRM Lead":
 		quick_filters = [filter for filter in quick_filters if filter.get("fieldname") != "converted"]
 
-	return quick_filters
+		return quick_filters
+
+	if doctype == "CRM Customer":
+		quick_filters = [filter for filter in quick_filters if filter.get("fieldname") != "converted"]
+
+		return quick_filters
 
 
 @frappe.whitelist()
@@ -289,7 +294,7 @@ def get_data(
 	view=None,
 	default_filters=None,
 ):
-	custom_view = False
+	custom_view = True
 	filters = frappe._dict(filters)
 	rows = frappe.parse_json(rows or "[]")
 	columns = frappe.parse_json(columns or "[]")
@@ -765,6 +770,9 @@ def get_linked_docs_of_document(doctype, docname):
 			title = f"Call from {data.get('from')} to {data.get('to')}"
 
 		if data.doctype == "CRM Deal":
+			title = data.get("organization")
+		
+		if data.doctype == "CRM Customer":
 			title = data.get("organization")
 
 		docs_data.append(

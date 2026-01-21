@@ -1,6 +1,6 @@
 <template>
-  <div class="mx-3 mt-2 h-full overflow-y-auto sm:mx-5" v-if="showGroupedRows">
-    <div v-for="group in reactivieRows" :key="group.group">
+  <!-- <div class="mx-3 mt-2 h-full overflow-y-auto sm:mx-5" v-if="showGroupedRows">
+    <div v-for="group in reactiveRows" :key="group.group">
       <ListGroupHeader :group="group">
         <div
           class="my-2 flex items-center gap-2 text-base font-medium text-ink-gray-8"
@@ -26,15 +26,14 @@
         </ListRow>
       </ListGroupRows>
     </div>
-  </div>
+  </div> -->
   <ListRows
-    v-else
     ref="scrollContainer"
     class="mx-3 sm:mx-5"
     @scroll="handleScroll"
   >
     <ListRow
-      v-for="row in reactivieRows"
+      v-for="row in reactiveRows"
       :key="row.name"
       v-slot="{ idx, column, item }"
       :row="row"
@@ -60,18 +59,18 @@ const props = defineProps({
   },
 })
 
-const reactivieRows = ref(props.rows)
+const reactiveRows = ref(props.rows)
 
 watch(
   () => props.rows,
-  (val) => (reactivieRows.value = val),
+  (val) => (reactiveRows.value = val),
 )
 
-let showGroupedRows = computed(() => {
-  return props.rows.every(
-    (row) => row.group && row.rows && Array.isArray(row.rows),
-  )
-})
+// let showGroupedRows = computed(() => {
+//   return props.rows.every(
+//     (row) => row.group && row.rows && Array.isArray(row.rows),
+//   )
+// })
 
 const scrollPosition = useStorage(`scrollPosition${props.doctype}`, 0)
 const scrollContainer = ref(null)

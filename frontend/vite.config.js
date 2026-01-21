@@ -35,6 +35,11 @@ const alias = [
     find: '@',
     replacement: path.resolve(__dirname, 'src'),
   },
+  // Fix for interactjs UMD module
+  {
+    find: 'interactjs',
+    replacement: path.resolve(__dirname, '../node_modules/interactjs/dist/interact.min.js'),
+  },
 
   // App-specific aliases like @helpdesk, @hrms, etc.
   ...apps.map((app) =>
@@ -67,7 +72,6 @@ console.log('Generated app aliases:', alias)
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  define: defineFlags,
   plugins: [
     frappeui({
       frappeProxy: true,
@@ -132,6 +136,13 @@ export default defineConfig({
       'prosemirror-state',
       'prosemirror-view',
       'lowlight',
+      'interactjs',
     ],
+    force: true,
+  },
+  define: {
+    ...defineFlags,
+    global: 'globalThis',
   },
 })
+ 

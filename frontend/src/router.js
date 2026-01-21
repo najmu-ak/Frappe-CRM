@@ -31,6 +31,18 @@ const routes = [
     props: true,
   },
   {
+    alias: '/customers',
+    path: '/customers/view/:viewType?',
+    name: 'Customers',
+    component: () => import('@/pages/Customers.vue'),
+  },
+  {
+    path: '/customer/:customerId',
+    name: 'Customer',
+    component: () => import(`@/pages/${handleMobileView('Customer')}.vue`),
+    props: true,
+  },
+  {
     alias: '/deals',
     path: '/deals/view/:viewType?',
     name: 'Deals',

@@ -331,7 +331,7 @@
  "image_field": "image",
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2025-05-14 19:51:06.184569",
+ "modified": "2025-12-15 19:47:33.432441",
  "modified_by": "Administrator",
  "module": "FCRM",
  "name": "CRM Lead",
@@ -373,12 +373,38 @@
   }
  ],
  "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
  "sender_field": "email",
  "sender_name_field": "first_name",
  "show_title_field_in_link": 1,
  "sort_field": "modified",
  "sort_order": "DESC",
- "states": [],
+ "states": [
+  {
+   "color": "Gray",
+   "title": "New"
+  },
+  {
+   "color": "Green",
+   "title": "Qualified"
+  },
+  {
+   "color": "Orange",
+   "title": "Contacted"
+  },
+  {
+   "color": "Blue",
+   "title": "Nurture"
+  },
+  {
+   "color": "Red",
+   "title": "Unqualified"
+  },
+  {
+   "color": "Purple",
+   "title": "Junk"
+  }
+ ],
  "title_field": "lead_name",
  "track_changes": 1
 }

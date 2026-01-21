@@ -8,6 +8,7 @@ import { reactive, h } from 'vue'
 export const statusesStore = defineStore('crm-statuses', () => {
   let leadStatusesByName = reactive({})
   let dealStatusesByName = reactive({})
+  let customerStatusesByName = reactive({})
   let communicationStatusesByName = reactive({})
 
   const leadStatuses = createListResource({
@@ -21,6 +22,22 @@ export const statusesStore = defineStore('crm-statuses', () => {
       for (let status of statuses) {
         status.color = parseColor(status.color)
         leadStatusesByName[status.name] = status
+      }
+      return statuses
+    },
+  })
+
+  const customerStatuses = createListResource({
+    doctype: 'CRM Lead Status',
+    fields: ['name', 'color', 'position'],
+    orderBy: 'position asc',
+    cache: 'customer-statuses',
+    initialData: [],
+    auto: true,
+    transform(statuses) {
+      for (let status of statuses) {
+        status.color = parseColor(status.color)
+        customerStatusesByName[status.name] = status
       }
       return statuses
     },
@@ -63,6 +80,13 @@ export const statusesStore = defineStore('crm-statuses', () => {
     return leadStatusesByName[name]
   }
 
+  function getCustomerStatus(name) {
+    if (!name) {
+      name = customerStatuses.data[0].name
+    }
+    return customerStatusesByName[name]
+  }
+
   function getDealStatus(name) {
     if (!name) {
       name = dealStatuses.data[0].name
@@ -80,6 +104,7 @@ export const statusesStore = defineStore('crm-statuses', () => {
   function statusOptions(doctype, statuses = [], triggerStatusChange = null) {
     let statusesByName =
       doctype == 'deal' ? dealStatusesByName : leadStatusesByName
+      doctype == 'customer' ? customerStatusesByName : leadStatusesByName
 
     if (statuses?.length) {
       statusesByName = statuses.reduce((acc, status) => {
@@ -105,9 +130,11 @@ export const statusesStore = defineStore('crm-statuses', () => {
 
   return {
     leadStatuses,
+    customerStatuses,
     dealStatuses,
     communicationStatuses,
     getLeadStatus,
+    getCustomerStatus,
     getDealStatus,
     getCommunicationStatus,
     statusOptions,

@@ -1,0 +1,455 @@
+import frappe
+from frappe import _
+from frappe.desk.form.assign_to import add as assign
+from frappe.model.document import Document
+from frappe.utils import has_gravatar, validate_email_address
+
+from crm.fcrm.doctype.crm_service_level_agreement.utils import get_sla
+from crm.fcrm.doctype.crm_status_change_log.crm_status_change_log import (
+	add_status_change_log,
+)
+
+
+class CRMCustomer(Document):
+	# def before_validate(self):
+	# 	self.set_sla()
+	pass
+
+	def validate(self):
+		self.set_full_name()
+	# 	self.set_lead_name()
+		self.set_title()
+	# 	self.validate_email()
+	# 	if not self.is_new() and self.has_value_changed("lead_owner") and self.lead_owner:
+	# 		self.share_with_agent(self.lead_owner)
+	# 		self.assign_agent(self.lead_owner)
+	# 	if self.has_value_changed("status"):
+	# 		add_status_change_log(self)
+
+	# def after_insert(self):
+	# 	if self.lead_owner:
+	# 		self.assign_agent(self.lead_owner)
+
+	# def before_save(self):
+	# 	self.apply_sla()
+
+	def set_full_name(self):
+		if self.first_name:
+			self.first_name = " ".join(
+				filter(
+					None,
+					[
+						self.salutation,
+						self.first_name,
+						self.last_name,
+					],
+				)
+			)
+
+	# def set_customer_name(self):
+		# if not self.customer_name:
+		# 	# Check for customers being created through data import
+		# 	if not self.organization and not self.email_id and not self.flags.ignore_mandatory:
+		# 		frappe.throw(_("A Customer requires either a person's name or an organization's name"))
+		# 	elif self.organization:
+		# 		self.customer_name = self.organization
+		# 	elif self.email_id:
+		# 		self.customer_name = self.email_id.split("@")[0]
+		# 	else:
+		# 		self.customer_name = "Unnamed Customer"
+
+	def set_title(self):
+		self.title = self.first_name
+
+	def validate_email(self):
+		if self.email:
+			if not self.flags.ignore_email_validation:
+				validate_email_address(self.email, throw=True)
+
+			if self.email == self.customer_owner:
+				frappe.throw(_("Customer Name Owner cannot be same as the Customer Email Address"))
+
+			if self.is_new() or not self.image:
+				self.image = has_gravatar(self.email)
+
+	# def assign_agent(self, agent):
+	# 	if not agent:
+	# 		return
+
+	# 	assignees = self.get_assigned_users()
+	# 	if assignees:
+	# 		for assignee in assignees:
+	# 			if agent == assignee:
+	# 				# the agent is already set as an assignee
+	# 				return
+
+	# 	assign({"assign_to": [agent], "doctype": "CRM Lead", "name": self.name})
+
+	# def share_with_agent(self, agent):
+	# 	if not agent:
+	# 		return
+
+	# 	docshares = frappe.get_all(
+	# 		"DocShare",
+	# 		filters={"share_name": self.name, "share_doctype": self.doctype},
+	# 		fields=["name", "user"],
+	# 	)
+
+	# 	shared_with = [d.user for d in docshares] + [agent]
+
+	# 	for user in shared_with:
+	# 		if user == agent and not frappe.db.exists(
+	# 			"DocShare",
+	# 			{"user": agent, "share_name": self.name, "share_doctype": self.doctype},
+	# 		):
+	# 			frappe.share.add_docshare(
+	# 				self.doctype,
+	# 				self.name,
+	# 				agent,
+	# 				write=1,
+	# 				flags={"ignore_share_permission": True},
+	# 			)
+	# 		elif user != agent:
+	# 			frappe.share.remove(self.doctype, self.name, user)
+
+	def create_contact(self, existing_contact=None, throw=True):
+		if not self.first_name:
+			self.set_full_name()
+			self.first_name()
+
+		existing_contact = existing_contact or self.contact_exists(throw)
+		if existing_contact:
+			self.update_lead_contact(existing_contact)
+			return existing_contact
+
+		contact = frappe.new_doc("Contact")
+		contact.update(
+			{
+				"first_name": self.first_name,
+				"full_name": self.full_name,
+				"salutation": self.salutation,
+				# "gender": self.gender,
+				# "designation": self.job_title,
+				# "company_name": self.organization,
+				"image": self.image,
+			}
+		) 
+
+		if self.email_id:
+			contact.append("email_ids", {"email_id": self.email_id, "is_primary": 1})
+
+		if self.phone:
+			contact.append("phone_nos", {"phone": self.phone, "is_primary_phone": 1})
+
+		if self.mobile_no:
+			contact.append("phone_nos", {"phone": self.mobile_no, "is_primary_mobile_no": 1})
+
+		contact.insert(ignore_permissions=True)
+		contact.reload()  # load changes by hooks on contact
+
+		return contact.name
+
+	# def create_organization(self, existing_organization=None):
+	# 	if not self.organization and not existing_organization:
+	# 		return
+
+	# 	existing_organization = existing_organization or frappe.db.exists(
+	# 		"CRM Organization", {"organization_name": self.organization}
+	# 	)
+	# 	if existing_organization:
+	# 		self.db_set("organization", existing_organization)
+	# 		return existing_organization
+
+	# 	organization = frappe.new_doc("CRM Organization")
+	# 	organization.update(
+	# 		{
+	# 			"organization_name": self.organization,
+	# 			"website": self.website,
+	# 			"territory": self.territory,
+	# 			"industry": self.industry,
+	# 			"annual_revenue": self.annual_revenue,
+	# 		}
+	# 	)
+	# 	organization.insert(ignore_permissions=True)
+	# 	return organization.name
+
+	# def update_lead_contact(self, contact):
+	# 	contact = frappe.get_cached_doc("Contact", contact)
+	# 	frappe.db.set_value(
+	# 		"CRM Customer",
+	# 		self.name,
+	# 		{"contacts": [{"contact": contact.name}]},
+	# 		update_modified=False,
+	# 	)
+
+	# def contact_exists(self, throw=True):
+	# 	email_exist = frappe.db.exists("Contact Email", {"email_id": self.email_id})
+	# 	phone_exist = frappe.db.exists("Contact Phone", {"phone": self.phone})	
+	# 	mobile_exist = frappe.db.exists("Contact Phone", {"phone": self.mobile_no})
+
+	# 	doctype = "Contact Email" if email_exist else "Contact Phone"
+	# 	name = email_exist or phone_exist or mobile_exist
+
+	# 	if name:
+	# 		text = "Email" if email_exist else "Phone" if phone_exist else "Mobile No"
+	# 		data = self.email_id if email_exist else self.phone if phone_exist else self.mobile_no
+
+	# 		value = "{0}: {1}".format(text, data)
+
+	# 		contact = frappe.db.get_value(doctype, name, "parent")
+
+	# 		if throw:
+	# 			frappe.throw(
+	# 				_("Contact already exists with {0}").format(value),
+	# 				title=_("Contact Already Exists"),
+	# 			)
+	# 		return contact
+
+	# 	return False
+
+	# def create_deal(self, contact, organization, deal=None):
+	# 	new_deal = frappe.new_doc("CRM Deal")
+
+	# 	customer_deal_map = {
+	# 		"customer_owner": "deal_owner",
+	# 	}
+
+	# 	restricted_fieldtypes = [
+	# 		"Tab Break",
+	# 		"Section Break",
+	# 		"Column Break",
+	# 		"HTML",
+	# 		"Button",
+	# 		"Attach",
+	# 	]
+	# 	restricted_map_fields = [
+	# 		"name",
+	# 		"naming_series",
+	# 		"creation",
+	# 		"owner",
+	# 		"modified",
+	# 		"modified_by",
+	# 		"idx",
+	# 		"docstatus",
+	# 		"status",
+	# 		"email",
+	# 		"mobile_no",
+	# 		"phone",
+	# 		"sla",
+	# 		"sla_status",
+	# 		"response_by",
+	# 		"first_response_time",
+	# 		"first_responded_on",
+	# 		"communication_status",
+	# 		"sla_creation",
+	# 		"status_change_log",
+	# 	]
+	# 	for field in self.meta.fields:
+	# 		if field.fieldtype in restricted_fieldtypes:
+	# 			continue
+	# 		if field.fieldname in restricted_map_fields:
+	# 			continue
+
+	# 		fieldname = field.fieldname
+	# 		if field.fieldname in customer_deal_map:
+	# 			fieldname = customer_deal_map[field.fieldname]
+
+	# 		if hasattr(new_deal, fieldname):
+	# 			if fieldname == "organization":
+	# 				new_deal.update({fieldname: organization})
+	# 			else:
+	# 				new_deal.update({fieldname: self.get(field.fieldname)})
+
+	# 	new_deal.update(
+	# 		{
+	# 			"customer": self.name,
+	# 			"contacts": [{"contact": contact}],
+	# 		}
+	# 	)
+
+	# 	if self.first_responded_on:
+	# 		new_deal.update(
+	# 			{
+	# 				"sla_creation": self.sla_creation,
+	# 				"response_by": self.response_by,
+	# 				"sla_status": self.sla_status,
+	# 				"communication_status": self.communication_status,
+	# 				"first_response_time": self.first_response_time,
+	# 				"first_responded_on": self.first_responded_on,
+	# 			}
+	# 		)
+
+	# 	if deal:
+	# 		new_deal.update(deal)
+
+	# 	new_deal.insert(ignore_permissions=True)
+	# 	return new_deal.name
+
+	# def set_sla(self):
+	# 	"""
+	# 	Find an SLA to apply to the lead.
+	# 	"""
+	# 	if self.sla:
+	# 		return
+
+	# 	sla = get_sla(self)
+	# 	if not sla:
+	# 		self.first_responded_on = None
+	# 		self.first_response_time = None
+	# 		return
+	# 	self.sla = sla.name
+
+	# def apply_sla(self):
+	# 	"""
+	# 	Apply SLA if set.
+	# 	"""
+	# 	if not self.sla:
+	# 		return
+	# 	sla = frappe.get_last_doc("CRM Service Level Agreement", {"name": self.sla})
+	# 	if sla:
+	# 		sla.apply(self)
+
+	# def convert_to_deal(self, deal=None):
+	# 	return convert_to_deal(customer=self.name, doc=self, deal=deal)
+
+	# @staticmethod
+	# def get_non_filterable_fields():
+	# 	return ["converted"]
+
+	@staticmethod
+	def default_list_data():
+		columns = [
+			{
+				"label": "Name",
+				"type": "Data",
+				"key": "name",
+				"width": "12rem",
+			},
+			# {
+			# 	"label": "Organization",
+			# 	"type": "Link",
+			# 	"key": "organization",
+			# 	"options": "CRM Organization",
+			# 	"width": "10rem",
+			# },
+			{
+				"label": "Status",
+				"type": "Select",
+				"key": "status",
+				"width": "8rem",
+			},
+			{
+				"label": "Email ID",
+				"type": "Data",
+				"key": "email",
+				"width": "12rem",
+			},
+			{
+				"label": "Mobile No",
+				"type": "Data",
+				"key": "mobile_no",
+				"width": "11rem",
+			},
+			# {
+			# 	"label": "Assigned To",
+			# 	"type": "Text",
+			# 	"key": "_assign",
+			# 	"width": "10rem",
+			# },
+			{
+				"label": "Last Modified",
+				"type": "Datetime",
+				"key": "modified",
+				"width": "8rem",
+			},
+		]
+		rows = [
+			# "name",
+			"first_name",
+			"last_name",
+			"full_name",
+			"status",
+			"email",
+			"mobile_no",
+			# "customer_owner",
+			# "sla_status",
+			# "response_by",
+			# "first_response_time",
+			# "first_responded_on",
+			"modified",
+			# "_assign",
+			"image",
+		]
+		return {"columns": columns, "rows": rows}
+
+	print(default_list_data())
+
+	# @staticmethod
+	# def default_kanban_settings():
+	# 	return {
+	# 		"column_field": "status",
+	# 		"title_field": "first_name",
+	# 		"kanban_fields": '["first_name", "email_id", "mobile_no", "_assign", "modified"]',
+	# 	}
+@frappe.whitelist()
+def update_customer(customer, status):
+    if not frappe.has_permission("CRM Customer", "write", customer):
+        frappe.throw(_("Not permitted"), frappe.PermissionError)
+
+    doc = frappe.get_doc("CRM Customer", customer)
+    doc.status = status
+    doc.save(ignore_permissions=True)
+
+    return doc.status
+
+
+@frappe.whitelist(allow_guest=True)
+def get_customer_details():
+    return frappe.get_all(
+        "CRM Customer",
+        fields=["first_name", "status", "mobile_no", "email"],
+        order_by="modified desc"
+    )
+
+
+@frappe.whitelist()
+def get_customer_details(page=1, page_size=10):
+	
+    try:
+        # Convert to integers
+        page = int(page)
+        page_size = int(page_size)
+        
+        # Calculate offset
+        offset = (page - 1) * page_size
+        
+        # Get total count
+        total = frappe.db.count('CRM Customer')
+        
+        # Get paginated customers
+        customers = frappe.get_all(
+            'CRM Customer',
+            fields=['name', 'first_name', 'status', 'mobile_no', 'email'],
+            order_by='creation desc',
+            limit_start=offset,
+            limit_page_length=page_size
+        )
+        
+        return {
+            'customers': customers,
+            'total': total,
+            'page': page,
+            'page_size': page_size,
+            'total_pages': (total + page_size - 1) // page_size  # Ceiling division
+        }
+        
+    except Exception as e:
+        frappe.log_error(f"Error in get_customer_details: {str(e)}")
+        return {
+            'customers': [],
+            'total': 0,
+            'page': 1,
+            'page_size': page_size,
+            'total_pages': 0
+        }
+

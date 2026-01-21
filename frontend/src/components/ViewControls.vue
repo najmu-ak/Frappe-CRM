@@ -940,6 +940,8 @@ async function updateKanbanSettings(data) {
     })
   }
 
+
+
   viewUpdated.value = true
 
   if (!defaultParams.value) {

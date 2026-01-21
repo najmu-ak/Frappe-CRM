@@ -1,0 +1,157 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "autoname": "CUSTOMER - .####",
+ "creation": "2025-12-16 12:31:18.864764",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "salutation",
+  "email",
+  "status",
+  "column_break_rhqf",
+  "first_name",
+  "mobile_no",
+  "column_break_pzzn",
+  "last_name",
+  "full_name",
+  "image"
+ ],
+ "fields": [
+  {
+   "default": "New",
+   "fieldname": "status",
+   "fieldtype": "Link",
+   "label": "Status",
+   "options": "CRM Lead Status"
+  },
+  {
+   "fieldname": "mobile_no",
+   "fieldtype": "Data",
+   "label": "Mobile No"
+  },
+  {
+   "fieldname": "full_name",
+   "fieldtype": "Data",
+   "label": "Full name"
+  },
+  {
+   "fieldname": "image",
+   "fieldtype": "Attach Image",
+   "hidden": 1,
+   "label": "Image"
+  },
+  {
+   "fieldname": "salutation",
+   "fieldtype": "Link",
+   "label": "Salutation",
+   "options": "Salutation"
+  },
+  {
+   "fieldname": "first_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "First Name",
+   "reqd": 1
+  },
+  {
+   "fieldname": "last_name",
+   "fieldtype": "Data",
+   "label": "Last Name"
+  },
+  {
+   "fieldname": "email",
+   "fieldtype": "Data",
+   "label": "Email ID"
+  },
+  {
+   "fieldname": "column_break_rhqf",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "column_break_pzzn",
+   "fieldtype": "Column Break"
+  }
+ ],
+ "grid_page_length": 50,
+ "image_field": "image",
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2025-12-19 14:57:28.009220",
+ "modified_by": "Administrator",
+ "module": "FCRM",
+ "name": "CRM Customer",
+ "naming_rule": "Expression (old style)",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "All",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Administrator",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "show_title_field_in_link": 1,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [
+  {
+   "color": "Gray",
+   "title": "New"
+  },
+  {
+   "color": "Orange",
+   "title": "Contacted"
+  },
+  {
+   "color": "Purple",
+   "title": "Junk"
+  },
+  {
+   "color": "Green",
+   "title": "Qualified"
+  },
+  {
+   "color": "Red",
+   "title": "Unqualified"
+  },
+  {
+   "color": "Blue",
+   "title": "Nurture"
+  }
+ ],
+ "title_field": "full_name",
+ "track_changes": 1
+}

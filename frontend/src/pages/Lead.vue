@@ -39,6 +39,11 @@
         variant="solid"
         @click="showConvertToDealModal = true"
       />
+      <Button
+        :label="__('Convert to Customer')"
+        variant="solid"
+        @click="showConvertToCustomerModal = true"
+      />
     </template>
   </LayoutHeader>
   <div v-if="doc.name" class="flex h-full overflow-hidden">
@@ -195,6 +200,11 @@
     v-model="showConvertToDealModal"
     :lead="doc"
   />
+  <ConvertToCustomerModal
+    v-if="showConvertToCustomerModal"
+    v-model="showConvertToCustomerModal"
+    :lead="doc"
+  />
   <FilesUploader
     v-model="showFilesUploader"
     doctype="CRM Lead"
@@ -240,6 +250,7 @@ import SidePanelLayout from '@/components/SidePanelLayout.vue'
 import SLASection from '@/components/SLASection.vue'
 import CustomActions from '@/components/CustomActions.vue'
 import ConvertToDealModal from '@/components/Modals/ConvertToDealModal.vue'
+import ConvertToCustomerModal from '../components/Modals/ConvertToCustomerModal.vue'
 import {
   openWebsite,
   setupCustomizations,
@@ -290,6 +301,7 @@ const errorTitle = ref('')
 const errorMessage = ref('')
 const showDeleteLinkedDocModal = ref(false)
 const showConvertToDealModal = ref(false)
+const showConvertToCustomerModal = ref(false)
 const showFilesUploader = ref(false)
 
 const { triggerOnChange, assignees, document, scripts, error } = useDocument(

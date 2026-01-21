@@ -1,141 +1,79 @@
 <template>
-  <div
-    class="relative flex h-full flex-col justify-between transition-all duration-300 ease-in-out"
-    :class="isSidebarCollapsed ? 'w-12' : 'w-[220px]'"
-  >
+  <div class="relative flex h-full flex-col justify-between transition-all duration-300 ease-in-out"
+    :class="isSidebarCollapsed ? 'w-12' : 'w-[220px]'">
     <div class="p-2">
       <UserDropdown :isCollapsed="isSidebarCollapsed" />
     </div>
     <div class="flex-1 overflow-y-auto">
       <div class="mb-3 flex flex-col">
-        <SidebarLink
-          id="notifications-btn"
-          :label="__('Notifications')"
-          :icon="NotificationsIcon"
-          :isCollapsed="isSidebarCollapsed"
-          @click="() => toggleNotificationPanel()"
-          class="relative mx-2 my-0.5"
-        >
+        <SidebarLink id="notifications-btn" :label="__('Notifications')" :icon="NotificationsIcon"
+          :isCollapsed="isSidebarCollapsed" @click="() => toggleNotificationPanel()" class="relative mx-2 my-0.5">
           <template #right>
-            <Badge
-              v-if="!isSidebarCollapsed && unreadNotificationsCount"
-              :label="unreadNotificationsCount"
-              variant="subtle"
-            />
-            <div
-              v-else-if="unreadNotificationsCount"
-              class="absolute -left-1.5 top-1 z-20 h-[5px] w-[5px] translate-x-6 translate-y-1 rounded-full bg-surface-gray-6 ring-1 ring-white"
-            />
+            <Badge v-if="!isSidebarCollapsed && unreadNotificationsCount" :label="unreadNotificationsCount"
+              variant="subtle" />
+            <div v-else-if="unreadNotificationsCount"
+              class="absolute -left-1.5 top-1 z-20 h-[5px] w-[5px] translate-x-6 translate-y-1 rounded-full bg-surface-gray-6 ring-1 ring-white" />
           </template>
         </SidebarLink>
       </div>
       <div v-for="view in allViews" :key="view.label">
-        <div
-          v-if="!view.hideLabel && isSidebarCollapsed && view.views?.length"
-          class="mx-2 my-2 h-1 border-b"
-        />
-        <Section
-          :label="view.name"
-          :hideLabel="view.hideLabel"
-          :opened="view.opened"
-        >
+        <div v-if="!view.hideLabel && isSidebarCollapsed && view.views?.length" class="mx-2 my-2 h-1 border-b" />
+        <Section :label="view.name" :hideLabel="view.hideLabel" :opened="view.opened">
           <template #header="{ opened, hide, toggle }">
-            <div
-              v-if="!hide"
+            <div v-if="!hide"
               class="flex cursor-pointer gap-1.5 px-1 text-base font-medium text-ink-gray-5 transition-all duration-300 ease-in-out"
-              :class="
-                isSidebarCollapsed
+              :class="isSidebarCollapsed
                   ? 'ml-0 h-0 overflow-hidden opacity-0'
                   : 'ml-2 mt-4 h-7 w-auto opacity-100'
-              "
-              @click="toggle()"
-            >
-              <FeatherIcon
-                name="chevron-right"
-                class="h-4 text-ink-gray-9 transition-all duration-300 ease-in-out"
-                :class="{ 'rotate-90': opened }"
-              />
+                " @click="toggle()">
+              <FeatherIcon name="chevron-right" class="h-4 text-ink-gray-9 transition-all duration-300 ease-in-out"
+                :class="{ 'rotate-90': opened }" />
               <span>{{ __(view.name) }}</span>
             </div>
           </template>
           <nav class="flex flex-col">
-            <SidebarLink
-              v-for="link in view.views"
-              :icon="link.icon"
-              :label="__(link.label)"
-              :to="link.to"
-              :isCollapsed="isSidebarCollapsed"
-              class="mx-2 my-0.5"
-            />
+            <SidebarLink v-for="link in view.views" :icon="link.icon" :label="__(link.label)" :to="link.to"
+              :isCollapsed="isSidebarCollapsed" class="mx-2 my-0.5" />
           </nav>
         </Section>
       </div>
     </div>
     <div class="m-2 flex flex-col gap-1">
       <div class="flex flex-col gap-2 mb-1">
-        <SignupBanner
-          v-if="isDemoSite"
-          :isSidebarCollapsed="isSidebarCollapsed"
-          :afterSignup="() => capture('signup_from_demo_site')"
-        />
-        <TrialBanner
-          v-if="isFCSite"
-          :isSidebarCollapsed="isSidebarCollapsed"
-          :afterUpgrade="() => capture('upgrade_plan_from_trial_banner')"
-        />
-        <GettingStartedBanner
-          v-if="!isOnboardingStepsCompleted"
-          :isSidebarCollapsed="isSidebarCollapsed"
-        />
+        <SignupBanner v-if="isDemoSite" :isSidebarCollapsed="isSidebarCollapsed"
+          :afterSignup="() => capture('signup_from_demo_site')" />
+        <TrialBanner v-if="isFCSite" :isSidebarCollapsed="isSidebarCollapsed"
+          :afterUpgrade="() => capture('upgrade_plan_from_trial_banner')" />
+        <GettingStartedBanner v-if="!isOnboardingStepsCompleted" :isSidebarCollapsed="isSidebarCollapsed" />
       </div>
-      <SidebarLink
-        v-if="isOnboardingStepsCompleted"
-        :label="__('Help')"
-        :isCollapsed="isSidebarCollapsed"
-        @click="
-          () => {
-            showHelpModal = minimize ? true : !showHelpModal
-            minimize = !showHelpModal
-          }
-        "
-      >
+      <SidebarLink v-if="isOnboardingStepsCompleted" :label="__('Help')" :isCollapsed="isSidebarCollapsed" @click="
+        () => {
+          showHelpModal = minimize ? true : !showHelpModal
+          minimize = !showHelpModal
+        }
+      ">
         <template #icon>
           <HelpIcon class="h-4 w-4" />
         </template>
       </SidebarLink>
-      <SidebarLink
-        :label="isSidebarCollapsed ? __('Expand') : __('Collapse')"
-        :isCollapsed="isSidebarCollapsed"
-        @click="isSidebarCollapsed = !isSidebarCollapsed"
-        class=""
-      >
+      <SidebarLink :label="isSidebarCollapsed ? __('Expand') : __('Collapse')" :isCollapsed="isSidebarCollapsed"
+        @click="isSidebarCollapsed = !isSidebarCollapsed" class="">
         <template #icon>
           <span class="grid h-4 w-4 flex-shrink-0 place-items-center">
-            <CollapseSidebar
-              class="h-4 w-4 text-ink-gray-7 duration-300 ease-in-out"
-              :class="{ '[transform:rotateY(180deg)]': isSidebarCollapsed }"
-            />
+            <CollapseSidebar class="h-4 w-4 text-ink-gray-7 duration-300 ease-in-out"
+              :class="{ '[transform:rotateY(180deg)]': isSidebarCollapsed }" />
           </span>
         </template>
       </SidebarLink>
     </div>
     <Notifications />
     <Settings />
-    <HelpModal
-      v-if="showHelpModal"
-      v-model="showHelpModal"
-      v-model:articles="articles"
-      :logo="CRMLogo"
+    <HelpModal v-if="showHelpModal" v-model="showHelpModal" v-model:articles="articles" :logo="CRMLogo"
       :afterSkip="(step) => capture('onboarding_step_skipped_' + step)"
       :afterSkipAll="() => capture('onboarding_steps_skipped')"
       :afterReset="(step) => capture('onboarding_step_reset_' + step)"
-      :afterResetAll="() => capture('onboarding_steps_reset')"
-      docsLink="https://docs.frappe.io/crm"
-    />
-    <IntermediateStepModal
-      v-model="showIntermediateModal"
-      :currentStep="currentStep"
-    />
+      :afterResetAll="() => capture('onboarding_steps_reset')" docsLink="https://docs.frappe.io/crm" />
+    <IntermediateStepModal v-model="showIntermediateModal" :currentStep="currentStep" />
   </div>
 </template>
 
@@ -153,6 +91,7 @@ import UserDropdown from '@/components/UserDropdown.vue'
 import SquareAsterisk from '@/components/Icons/SquareAsterisk.vue'
 import LeadsIcon from '@/components/Icons/LeadsIcon.vue'
 import DealsIcon from '@/components/Icons/DealsIcon.vue'
+import HeartIcon from '@/components/Icons/HeartIcon.vue'
 import ContactsIcon from '@/components/Icons/ContactsIcon.vue'
 import OrganizationsIcon from '@/components/Icons/OrganizationsIcon.vue'
 import NoteIcon from '@/components/Icons/NoteIcon.vue'
@@ -207,6 +146,11 @@ const links = [
     label: 'Leads',
     icon: LeadsIcon,
     to: 'Leads',
+  },
+  {
+    label: 'Customers',
+    icon: ContactsIcon,
+    to: 'Customers',
   },
   {
     label: 'Deals',
@@ -292,6 +236,8 @@ function getIcon(routeName, icon) {
   switch (routeName) {
     case 'Leads':
       return LeadsIcon
+    case 'Customers':
+      return ContactsIcon
     case 'Deals':
       return DealsIcon
     case 'Contacts':
@@ -316,6 +262,13 @@ async function getFirstLead() {
   let firstLead = localStorage.getItem('firstLead' + user)
   if (firstLead) return firstLead
   return await call('crm.api.onboarding.get_first_lead')
+}
+
+async function getFirstCustomer() {
+  let firstCustomer = localStorage.getItem('firstCustomer' + user)
+  if (firstCustomer) return firstCustomer
+  return await call('crm.api.onboarding.get_first_customer')
+
 }
 
 async function getFirstDeal() {
@@ -348,6 +301,7 @@ const steps = reactive([
       router.push({ name: 'Leads' })
     },
   },
+
   {
     name: 'invite_your_team',
     title: __('Invite your team'),
@@ -408,6 +362,27 @@ const steps = reactive([
       }
     },
   },
+
+  {
+    name: 'create_first_customer',
+    title: __('Create your first customer'),
+    icon: markRaw(HeartIcon),
+    completed: false,
+    onClick: async () => {
+      minimize.value = true
+      let deal = await getFirstDeal()
+      if (deal) {
+        router.push({
+          name: 'Deal',
+          params: { dealId: deal },
+          hash: '#customer',
+        })
+      } else {
+        router.push({ name: 'Customers' })
+      }
+    },
+  },
+
   {
     name: 'create_first_note',
     title: __('Create your first note'),
@@ -542,6 +517,7 @@ const articles = ref([
     opened: false,
     subArticles: [
       { name: 'lead', title: __('Lead') },
+      { name: 'customer', title: __('Customer') },
       { name: 'deal', title: __('Deal') },
       { name: 'contact', title: __('Contact') },
       { name: 'organization', title: __('Organization') },
